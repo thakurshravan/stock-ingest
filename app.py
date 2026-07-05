@@ -14,7 +14,7 @@ REQUIRED_COLUMNS = [
     "Item Description", "Brand", "Family Name", "Type", "Cost", "Physical Stock"
 ]
 
-# This path points to your permanent Render Storage Disk folder
+# This path connects directly to your persistent storage disk on Render
 CLOUD_STORAGE_DIR = "Data/cloud_supplier_drops"
 os.makedirs(CLOUD_STORAGE_DIR, exist_ok=True)
 
@@ -45,7 +45,7 @@ def render_ui():
 def render_manager_dashboard():
     tab_dashboard, tab_portal_generator = st.tabs(["📊 Consolidated Dashboard", "🔗 Bulk Link Generator & Validity Control"])
 
-    # Read current files residing inside the persistent disk directory
+    # Read current files residing inside the disk directory
     cloud_files = [f for f in os.listdir(CLOUD_STORAGE_DIR) if f.endswith('.csv') or f.endswith('.xlsx')]
 
     with tab_dashboard:
@@ -135,8 +135,7 @@ def render_manager_dashboard():
                 # --- LINK REDIRECTION ENGINE ---
                 is_cloud = st.get_option("browser.gatherUsageStats")
                 if is_cloud:
-                    # 🔴 UPDATE THIS STRING: Change this to your live Render link address
-                    base_url = "https://your-app-name.onrender.com" 
+                    base_url = "https://stock-ingest.onrender.com" 
                 else:
                     base_url = "http://localhost:8501"
                 
@@ -215,3 +214,6 @@ def render_public_supplier_portal(url_params):
                 st.success(f"✅ Success! Your stock ledger has been verified and synced directly with the Category Manager.")
         except Exception as e:
             st.error(f"Error handling secure validation layout checks: {e}")
+
+if __name__ == "__main__":
+    render_ui()
