@@ -14,6 +14,7 @@ REQUIRED_COLUMNS = [
     "Item Description", "Brand", "Family Name", "Type", "Cost", "Physical Stock"
 ]
 
+# This path points to your permanent Render Storage Disk folder
 CLOUD_STORAGE_DIR = "Data/cloud_supplier_drops"
 os.makedirs(CLOUD_STORAGE_DIR, exist_ok=True)
 
@@ -27,7 +28,6 @@ def clean_physical_stock(val):
     except ValueError: return 0
 
 def render_ui():
-    st.set_page_config(page_title=TOOL_NAME, page_icon=TOOL_ICON, layout="wide")
     st.title(f"{TOOL_ICON} {TOOL_NAME}")
     st.markdown("Automate and control your inventory collection loops with batch generation and link validity rules.")
     st.markdown("---")
@@ -45,7 +45,7 @@ def render_ui():
 def render_manager_dashboard():
     tab_dashboard, tab_portal_generator = st.tabs(["📊 Consolidated Dashboard", "🔗 Bulk Link Generator & Validity Control"])
 
-    # Shared file detection logic
+    # Read current files residing inside the persistent disk directory
     cloud_files = [f for f in os.listdir(CLOUD_STORAGE_DIR) if f.endswith('.csv') or f.endswith('.xlsx')]
 
     with tab_dashboard:
@@ -58,15 +58,14 @@ def render_manager_dashboard():
             
             # --- INDIVIDUAL FILE MANAGEMENT / DELETE SECTION ---
             st.markdown("### 📋 Manage Current Submissions")
-            st.markdown("Review files currently in the cloud directory. Delete individual entries to remove them from the master consolidation.")
+            st.markdown("Review files currently inside the storage directory. Delete individual entries manually to clear out old data.")
             
-            # Display files with individual delete buttons using a clean columns layout
             for file_name in cloud_files:
                 col_file, col_btn = st.columns([4, 1])
                 with col_file:
                     st.text(f"📄 {file_name}")
                 with col_btn:
-                    # Unique key per file to avoid Streamlit duplicate ID errors
+                    # Unique widget keys prevent UI rendering duplicate errors
                     if st.button("🗑️ Delete", key=f"del_{file_name}", type="secondary", use_container_width=True):
                         os.remove(os.path.join(CLOUD_STORAGE_DIR, file_name))
                         st.success(f"Removed {file_name}")
@@ -133,9 +132,11 @@ def render_manager_dashboard():
                 vendor_list = [v.strip() for v in vendors_input.split(",") if v.strip()]
                 st.success(f"🎉 Instantly Generated {len(vendor_list)} Security-Locked Portals!")
                 
+                # --- LINK REDIRECTION ENGINE ---
                 is_cloud = st.get_option("browser.gatherUsageStats")
                 if is_cloud:
-                    base_url = "https://category-management-saas-uxvkctwmmfgg9kebzvf8h8.streamlit.app"
+                    # 🔴 UPDATE THIS STRING: Change this to your live Render link address
+                    base_url = "https://your-app-name.onrender.com" 
                 else:
                     base_url = "http://localhost:8501"
                 
@@ -152,7 +153,7 @@ def render_manager_dashboard():
                 
                 res_df = pd.DataFrame(generated_records)
                 st.dataframe(res_df, use_container_width=True, hide_index=True)
-                st.info("💡 **SaaS Copy Tip:** You can highlight and copy these links directly out of the grid table above.")
+                st.info("💡 **SaaS Copy Tip:** Copy these Render links directly out of the grid table above to send to your vendors.")
             else:
                 st.warning("Please input at least one brand name to generate links.")
 
@@ -203,7 +204,7 @@ def render_public_supplier_portal(url_params):
                 df["Supplier Origin Source"] = target_vendor
                 df["Upload Timestamp"] = datetime.now().strftime("%Y-%m-%d %H:%M")
                 
-                # CHANGED: Added unique timestamp string so consecutive uploads do not overwrite previous data
+                # Dynamic timestamp suffix keeps multiple customer uploads unique and isolated
                 timestamp_slug = datetime.now().strftime("%Y%m%d_%H%M%S")
                 vendor_slug = url_params.get('vendor', 'supplier')
                 clean_filename = f"{vendor_slug}_{timestamp_slug}_stock_data.csv"
@@ -214,6 +215,3 @@ def render_public_supplier_portal(url_params):
                 st.success(f"✅ Success! Your stock ledger has been verified and synced directly with the Category Manager.")
         except Exception as e:
             st.error(f"Error handling secure validation layout checks: {e}")
-
-if __name__ == "__main__":
-    render_ui()
